@@ -1,9 +1,11 @@
 import { createServer } from 'node:http';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 const playWindow = 3000, resultTime = 2000, idleLimit = 18000;
-const maxPlayers = 20, seats = 3, matchRounds = 3;
+const maxPlayers = 20, seats = 3, matchRounds = 3, readyGrace = 5000;
+const profilePattern = /^[0-9a-f]{48}$/;
+let lastAward = null;
 const players = new Map();
 let match = null;
 let lastMatch = null;
@@ -22,7 +24,8 @@ const assets = new Map(Object.entries({
   '/manifest.json': ['manifest.json', 'application/manifest+json'],
 }).map(([url, [file, type]]) => [url, {type, body: readFileSync(new URL('./public/' + file, import.meta.url))}]));
 
-function newAttempt(start) {
+function newAttempt(start, duel = null) {
+  match.duel = duel;
   match.phase = 'choice';
   match.start = start;
   match.end = start + playWindow;
@@ -31,14 +34,24 @@ function newAttempt(start) {
   match.result = null;
 }
 
-function uniqueWinner(hands) {
+function resolveHands(hands) {
   const made = [...hands.entries()];
-  if (!made.length) return null;
-  if (made.length === 1) return made[0][0];
-  // Rock beats scissors, scissors beats paper, paper beats rock.
+  if (made.length <= 1) return {winner:made[0]?.[0] ?? null, duel:null};
+  if (new Set(made.map(([,hand])=>hand)).size === 1) return {winner:null, duel:null};
   const winners = made.filter(([id, hand]) => made.every(([other, move]) =>
-    id === other || hand === move || (move - hand + 3) % 3 === 1));
-  return winners.length === 1 ? winners[0][0] : null;
+    id === other || hand === move || (move - hand + 3) % 3 === 1)).map(([id])=>id);
+  if (winners.length === 1) return {winner:winners[0], duel:null};
+  // Rock, scissors and paper form a cycle. Draw two participants for the deciding duel.
+  const drawExcluded = winners.length === 2 ? -1 : randomInt(made.length);
+  return {winner:null, duel:winners.length === 2 ? winners : made.map(([id])=>id)
+    .filter((_, index) => index !== drawExcluded)};
+}
+
+function finishTournament(winner) {
+  tournament = { finished:true, winner:winner?.name ?? null };
+  if (!winner) return;
+  winner.stars = Math.min(Number.MAX_SAFE_INTEGER, winner.stars + 1);
+  lastAward = { profile:winner.profile, stars:winner.stars };
 }
 
 function finishMatch(winner) {
@@ -63,19 +76,31 @@ function replyChat(res, now) {
   })) });
 }
 
+function eligiblePlayers() {
+  return [...players.values()].filter(p => !p.eliminated && !p.spectator);
+}
+
+function seatsNeeded(eligible) {
+  return Math.max(2, Math.min(seats, eligible.length));
+}
+
 function update(now) {
   removeExpiredChat(now);
   for (const [token, p] of players) {
     if (now - p.seen > idleLimit) players.delete(token);
   }
   if (match && match.entries.every(p => !players.has(p.token))) finishMatch(null);
-  if (match?.phase === 'choice' && (now >= match.end || match.hands.size === match.entries.length)) {
-    const winner = uniqueWinner(match.hands);
+  if (match?.phase === 'choice' && (now >= match.end || match.hands.size === (match.duel?.length ?? match.entries.length))) {
+    const {winner, duel} = resolveHands(match.hands);
     if (winner) {
       match.entries.find(p => p.token === winner).points++;
+      const winningPlayer = players.get(winner);
+      if (winningPlayer) winningPlayer.points++;
       match.decided++;
     }
+    match.nextDuel = winner ? null : duel ?? match.duel;
     match.result = {
+      duel:match.nextDuel?.map(id=>match.entries.find(p=>p.token===id).name) ?? null,
       winner: match.entries.find(p => p.token === winner)?.name ?? null,
       hands: match.entries.map(p => ({ name: p.name, hand: match.hands.get(p.token) ?? null })),
     };
@@ -85,17 +110,19 @@ function update(now) {
   if (match?.phase === 'result' && now >= match.next) {
     const ranked = [...match.entries].sort((a, b) => b.points - a.points);
     if (match.decided >= matchRounds && ranked[0].points > ranked[1].points) finishMatch(ranked[0]);
-    else newAttempt(match.next);
+    else newAttempt(match.next,match.nextDuel);
   }
-  const eligible = [...players.values()].filter(p => !p.eliminated && !p.spectator);
+  const eligible = eligiblePlayers();
   if (!match && tournament && !tournament.finished && eligible.length <= 1) {
-    tournament = { finished:true, winner:eligible[0]?.name ?? null };
+    finishTournament(eligible[0]);
   }
   if (!match && !tournament?.finished) {
-    const needed = tournament ? Math.min(seats, eligible.length) : seats;
-    const waiting = eligible.filter(p => p.readyAt !== null)
-      .sort((a, b) => a.readyAt - b.readyAt).slice(0, needed);
-    if (needed >= 2 && waiting.length === needed) {
+    const needed = seatsNeeded(eligible);
+    const waiting = readyPlayers(eligible);
+    const limit = waiting.length >= needed ? needed
+      : waiting.length === 2 && now - waiting[1].readyAt >= readyGrace ? 2 : 0;
+    if (limit) {
+      waiting.splice(limit);
       tournament ??= { finished:false, winner:null };
       match = { entries: waiting.map(p => ({ token:p.token, name:p.name, points:0 })), attempt:0, decided:0 };
       for (const p of waiting) p.readyAt = null;
@@ -104,12 +131,20 @@ function update(now) {
   }
 }
 
+function readyPlayers(eligible) {
+  return eligible.filter(p=>p.readyAt !== null).sort((a,b)=>a.readyAt-b.readyAt);
+}
+
 function state(token, now) {
+  const eligible = eligiblePlayers();
+  const waiting = readyPlayers(eligible);
+  const countdown = !match && !tournament?.finished && eligible.length > 2 && waiting.length === 2
+    ? waiting[1].readyAt + readyGrace : null;
   return {
-    now, capacity:maxPlayers, self:players.get(token).name, lastMatch, tournament,
-    needed:tournament ? Math.min(seats, [...players.values()].filter(p => !p.eliminated && !p.spectator).length) : seats,
+    now, capacity:maxPlayers, self:players.get(token).name, selfStars:players.get(token).stars, lastMatch, tournament,
+    needed:seatsNeeded(eligible), countdown,
     players:[...players.values()].map(p => ({
-      name:p.name, ready:p.readyAt !== null, eliminated:p.eliminated, spectator:p.spectator,
+      name:p.name, ready:p.readyAt !== null, eliminated:p.eliminated, spectator:p.spectator, points:p.points, stars:p.stars,
       playing:match?.entries.some(entry => entry.token === p.token) ?? false,
     })),
     match:match && {
@@ -117,7 +152,8 @@ function state(token, now) {
       round:Math.min(matchRounds, match.decided + Number(!match.result?.winner)),
       extra:match.decided >= matchRounds && match.entries.every(p => p.points === match.entries[0].points),
       players:match.entries.map(({ token:id, name, points }) => ({ name, points, locked:match.hands.has(id) })),
-      playing:match.entries.some(p => p.token === token),
+      playing:match.entries.some(p => p.token === token) && (!match.duel || match.duel.includes(token)),
+      duel:!!match.duel,
       locked:match.hands.has(token),
       result:match.result,
     },
@@ -157,7 +193,7 @@ const server = createServer(async (req, res) => {
     json(res,403,{error:'Запрос с постороннего сайта'});return;
   }
   try {
-    const { action, name, token, ready, hand, attempt, text } = await parse(req);
+    const { action, name, token, ready, hand, attempt, text, profile, stars } = await parse(req);
     const now = Date.now();
     if (req.url === '/api/chat') {
       removeExpiredChat(now);
@@ -187,9 +223,16 @@ const server = createServer(async (req, res) => {
       if ([...players.values(), ...(match?.entries ?? [])].some(p => p.name.toLowerCase() === clean.toLowerCase())) {
         json(res,409,{error:'Это игровое имя сейчас занято'});return;
       }
+      const profileId = typeof profile === 'string' && profilePattern.test(profile)
+        ? profile : randomBytes(24).toString('hex');
+      if ([...players.values()].some(p=>p.profile === profileId)) {
+        json(res,409,{error:'Этот профиль уже в лобби'});return;
+      }
       const id = randomBytes(24).toString('hex');
-      players.set(id,{token:id,name:clean,readyAt:null,seen:now,eliminated:false,spectator:!!tournament});
-      json(res,200,{token:id,...state(id,now)});return;
+      const browserStars = Number.isSafeInteger(stars) && stars >= 0 ? stars : 0;
+      const currentStars = lastAward?.profile === profileId ? Math.max(browserStars,lastAward.stars) : browserStars;
+      players.set(id,{token:id,profile:profileId,name:clean,points:0,stars:currentStars,readyAt:null,seen:now,eliminated:false,spectator:!!tournament});
+      json(res,200,{token:id,profile:profileId,...state(id,now)});return;
     }
     const player = players.get(token);
     if (!player) {json(res,403,{error:'Сеанс истёк. Войдите в лобби заново'});return;}
@@ -203,6 +246,7 @@ const server = createServer(async (req, res) => {
       lastMatch = null;
       for (const p of players.values()) {
         p.readyAt = null;
+        p.points = 0;
         p.eliminated = false;
         p.spectator = false;
       }
@@ -211,7 +255,7 @@ const server = createServer(async (req, res) => {
       player.readyAt = ready === true ? player.readyAt ?? now : null;
     }
     if (action === 'move') {
-      if (!playing || match.phase !== 'choice' || now < match.start || now >= match.end
+      if (!playing || (match.duel && !match.duel.includes(token)) || match.phase !== 'choice' || now < match.start || now >= match.end
           || attempt !== match.attempt || ![0,1,2].includes(hand) || match.hands.has(token)) {
         json(res,409,{error:'Ход уже сделан или время истекло'});return;
       }

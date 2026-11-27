@@ -38,6 +38,7 @@
   <section id="online" hidden aria-label="Онлайн-турнир">
     
     <p id="onlineStatus" role="status"></p>
+    <p id="onlineCountdown" hidden></p>
     <table class="lobby" aria-label="Участники"><tbody id="onlinePlayers"></tbody></table>
     <button id="onlineRetry" class="action" hidden>Подключиться</button>
     <button id="onlineRestart" class="action" hidden>Новый турнир</button>
@@ -46,7 +47,6 @@
       <p id="onlineRound"></p>
       <ul id="onlineScore"></ul>
       <p id="onlineClock"></p>
-      <h1 id="onlineSelf"></h1>
       <div id="onlineHands" hidden>
         <button data-hand="0" aria-label="Камень">✊</button>
         <button data-hand="1" aria-label="Ножницы">✌️</button>
@@ -58,7 +58,6 @@
     <div id="opponent" hidden><strong>Мега</strong><div id="opponentHand"></div></div>
     <div id="scoreboard" hidden><span id="round"></span><span id="score">Мега <span id="megaScore"></span> : <span id="playerScore"></span> <span id="scoreName"></span></span></div>
     <p id="timer" hidden></p>
-    <h1 id="player"></h1>
     <div id="hands">
       <button data-hand="0" aria-label="Камень">✊</button>
       <button data-hand="1" aria-label="Ножницы">✌️</button>
@@ -66,14 +65,10 @@
     </div>
     <div id="selected" hidden></div>
     <p id="result" role="status" hidden></p>
-    <button id="shareHand" class="action" hidden>Отправить в WhatsApp</button>
-    <p id="handShareStatus" class="share-status" role="status"></p>
   </section>
   <section id="dice" aria-label="Бросок костей" hidden>
     <div class="dice-pair"><div id="die1"></div><div id="die2"></div></div>
     <p id="total"></p>
-    <button id="shareDice" class="action">Отправить в WhatsApp</button>
-    <p id="diceShareStatus" class="share-status" role="status"></p>
     <button id="reroll" class="action"></button>
   </section>
   <section id="playerChat" aria-label="Чат игроков">

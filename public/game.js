@@ -1,18 +1,11 @@
 const get = id => document.getElementById(id);
 const icons = ['✊','✌️','✋'];
-const diceSymbols = ['⚀','⚁','⚂','⚃','⚄','⚅'];
 const pips = [[],[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]];
 const landing = [[0,0],[90,0],[0,-90],[0,90],[-90,0],[0,180]];
 const hands = Array.from(get('hands').children);
 let name = localStorage.getItem('syna-name') || '';
 let roll = JSON.parse(localStorage.getItem('syna-roll') || 'null');
-const whatsappRoundKey = 'syna-whatsapp-round';
-let whatsappRound;
-try { whatsappRound = JSON.parse(localStorage.getItem(whatsappRoundKey) || 'null'); } catch {}
-if (!whatsappRound || !Number.isInteger(whatsappRound.hand) || !icons[whatsappRound.hand]
-    || !Number.isFinite(whatsappRound.until)) whatsappRound = null;
-
-let mode = 'whatsapp', selection = whatsappRound?.hand ?? null, round, mega, playerScore, megaScore, finished, deadline, result;
+let mode = 'lobby', selection = null, round, mega, playerScore, megaScore, finished, deadline, result;
 let handTimer, diceTimer, retryTimer = null, animation = null, pointFlight = null;
 
 function fill(face, value) {
@@ -57,12 +50,11 @@ function show() {
   const active = mode === 'mega';
   get('setup').hidden = !!name;
   get('modes').hidden = !name;
-  get('board').hidden = !name || mode === 'dice';
+  get('board').hidden = !name || !active;
   get('dice').hidden = !name || mode !== 'dice';
   get('diceMode').setAttribute('aria-pressed', mode === 'dice');
   get('megaMode').setAttribute('aria-pressed', active);
   get('board').classList.toggle('mega', active);
-  get('player').textContent = name;
   get('opponent').hidden = !active;
   get('scoreboard').hidden = !active;
   get('timer').hidden = !active || finished;
@@ -71,8 +63,6 @@ function show() {
   get('selected').textContent = selection === null ? '—' : icons[selection];
   get('result').hidden = !active || !finished || !result;
   get('result').textContent = active && finished ? result : '';
-  get('shareHand').hidden = active || selection === null;
-  get('handShareStatus').textContent = '';
   if (active) {
     get('opponentHand').textContent = icons[mega];
     get('round').textContent = 'Раунд ' + round + ' из 3';
@@ -101,9 +91,8 @@ function switchMode(next) {
   clearInterval(handTimer); clearInterval(diceTimer);
   pointFlight?.cancel(); pointFlight = null;
   clearTimeout(retryTimer); retryTimer = null;
-  mode = mode === next ? 'whatsapp' : next;
-  selection = mode === 'whatsapp' ? whatsappRound?.hand ?? null : null;
-  get('diceShareStatus').textContent = '';
+  mode = mode === next ? 'lobby' : next;
+  selection = null;
   if (mode === 'mega') {
     round = 1; playerScore = megaScore = 0;
     beginRound();
@@ -200,24 +189,12 @@ for (const hand of hands) {
     event.stopPropagation();
     const value=Number(hand.dataset.hand);
     if (mode==='mega') endRound(value);
-    else if (!whatsappRound) {
-      selection = value;
-      whatsappRound = { hand: value, until: Date.now() + 12000 };
-      localStorage.setItem(whatsappRoundKey, JSON.stringify(whatsappRound));
-      show();
-    }
   };
 }
 get('game').onclick = event => {
   if (event.target.closest('button,input,form,#online,#onlineMatch,#playerChat') || !name) return;
   if (mode==='mega' && finished && !pointFlight && retryTimer === null && round<3) { round++; beginRound(); }
-  else if (mode === 'whatsapp' && whatsappRound && Date.now() >= whatsappRound.until) {
-    whatsappRound = null;
-    localStorage.removeItem(whatsappRoundKey);
-    selection = null;
-    shuffle();
-    show();
-  }
+
 };
 function randomDie() {
   const values = new Uint8Array(1);
@@ -260,21 +237,7 @@ function updateDice() {
     get(i===0?'die1':'die2').style.transform='rotateX('+x+'deg) rotateY('+y+'deg)';
   });
   get('total').textContent=rolling?'':'Сумма: '+(roll.values[0]+roll.values[1]);
-  get('shareDice').hidden=rolling;
   get('reroll').disabled=seconds>0;
   get('reroll').textContent=seconds>0?'Следующий бросок через '+seconds+' с':'Бросить снова';
 }
 get('reroll').onclick=throwDice;
-async function share(text,id) {
-  try {
-    if (navigator.share) { await navigator.share({text}); return; }
-    if (navigator.clipboard) {
-      await navigator.clipboard.writeText(text);
-      get(id).textContent='Скопировано. Вставьте сообщение в WhatsApp.';
-      return;
-    }
-  } catch (error) { if (error.name==='AbortError') return; }
-  get(id).textContent=text;
-}
-get('shareHand').onclick=()=>share(name+' '+icons[selection],'handShareStatus');
-get('shareDice').onclick=()=>share(name+' '+roll.values.map(value=>diceSymbols[value-1]).join(' ')+' = '+(roll.values[0]+roll.values[1]),'diceShareStatus');
