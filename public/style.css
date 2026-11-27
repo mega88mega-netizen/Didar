@@ -1,0 +1,78 @@
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101318;color:#f2f0ea;--gold:#f3cf76;--ink:#1f1913}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;min-height:100dvh;background:linear-gradient(145deg,#101318,#181d25,#272017)}
+button,input{font:inherit}
+button{color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+#intro{position:fixed;inset:0;width:100%;height:100%;border:0;background:#101318;padding:0}
+#intro small{position:absolute;right:24px;top:max(20px,env(safe-area-inset-top));color:#c3c6cc;text-align:right}
+.mark{display:grid;gap:7px;justify-items:center;color:var(--gold);font-size:clamp(19px,5.5vw,24px)}
+.mark b{font-size:clamp(54px,17vw,78px);letter-spacing:.13em;color:#fff}
+.intro-hands{font-size:clamp(39px,12vw,55px)}
+.intro-dice{font-size:38px;margin-bottom:9px}
+main{position:relative;display:flex;flex-direction:column;max-width:560px;min-height:100vh;min-height:100dvh;margin:auto;padding:max(9px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom));overflow:hidden}
+header{display:flex;justify-content:space-between;position:relative;z-index:2}
+header button{width:clamp(88px,28vw,120px);height:clamp(86px,27vw,112px);border:0;background:none;display:grid;place-items:center}
+header img{width:84%;height:84%;object-fit:cover;object-position:center 45%;scale:1.15;mix-blend-mode:multiply}
+#megaMode{background:var(--gold);border-radius:16px;overflow:hidden;width:clamp(72px,23vw,100px);height:clamp(72px,23vw,100px);margin:6px}
+header [aria-pressed="true"]{outline:2px solid #f7e2ab;outline-offset:3px}
+#setup{margin:auto;width:min(100%,360px);display:grid;gap:14px}
+#setup label{color:var(--gold);font-size:1.7rem;font-weight:700}
+input{min-height:48px;padding:10px;background:#181d25;border:1px solid #a79160;border-radius:9px;color:#fff}
+section{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;align-items:center;gap:8px;min-height:55vh;min-height:55dvh}
+.action{min-height:48px;padding:8px 17px;border:0;border-radius:10px;background:var(--gold);color:var(--ink);font-weight:650}
+.action:disabled{opacity:.65;cursor:default}
+#player{color:var(--gold);font-size:clamp(25px,8vw,36px);margin:10px 0;overflow-wrap:anywhere}
+#hands{display:flex;justify-content:center;gap:clamp(4px,3vw,18px);width:100%}
+#hands button{background:none;border:0;font-size:clamp(45px,15vw,72px);padding:3px;line-height:1.3}
+#selected,#opponentHand{font-size:clamp(59px,22vw,116px);line-height:1.15}
+#opponent{transform:rotate(180deg);color:var(--gold);font-size:25px}
+#scoreboard{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;color:var(--gold);font-weight:700}
+#round{white-space:nowrap}#score{text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#board.mega #player{order:8}#board.mega #opponentHand{font-size:clamp(54px,16vw,88px)}
+#timer,#result,#total{margin:3px 0;font-weight:700}
+#timer{font-size:26px;color:var(--gold);font-variant-numeric:tabular-nums}
+.share-status:empty{display:none}
+.share-status{font-size:.9rem;margin:0;color:#ded1b3}
+.dice-pair{display:flex;gap:32px;justify-content:center;width:100%;margin:16px 0;perspective:600px}
+.cube{--size:clamp(68px,22vw,96px);width:var(--size);height:var(--size);transform-style:preserve-3d;position:relative}
+.die{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:17%;gap:8%;background:linear-gradient(135deg,#fff0b9,#d6a24c);border-radius:17%;border:1px solid #87662d;box-shadow:inset 0 -3px 4px #8f692e77;color:var(--ink)}
+.badge-die{width:clamp(53px,17vw,72px);aspect-ratio:1;padding:12%;transform:rotate(-12deg);box-shadow:0 5px #977030}
+.pip{width:80%;aspect-ratio:1;place-self:center;border-radius:50%;background:#2d2116;box-shadow:inset 0 1px 2px #0009}
+.cube .die{position:absolute;inset:0;backface-visibility:hidden}
+.cube .die:nth-child(1){transform:translateZ(calc(var(--size)/2))}
+.cube .die:nth-child(2){transform:rotateX(-90deg) translateZ(calc(var(--size)/2))}
+.cube .die:nth-child(3){transform:rotateY(90deg) translateZ(calc(var(--size)/2))}
+.cube .die:nth-child(4){transform:rotateY(-90deg) translateZ(calc(var(--size)/2))}
+.cube .die:nth-child(5){transform:rotateX(90deg) translateZ(calc(var(--size)/2))}
+.cube .die:nth-child(6){transform:rotateY(180deg) translateZ(calc(var(--size)/2))}
+#megaScore,#playerScore{display:inline-block;font-variant-numeric:tabular-nums}
+.point-fly{position:fixed;z-index:10;pointer-events:none;color:#fff1b8;font-size:30px;font-weight:850;line-height:1;text-shadow:0 2px 8px #0009}
+#game.online-match #board,#game.online-match #dice{display:none!important}
+#online{flex:none;min-height:0;justify-content:flex-start;width:100%;gap:6px;padding:4px 0}
+#onlineStatus,#onlineRound,#onlineClock,#onlineResult{margin:5px 0}
+.lobby{width:100%;border-collapse:collapse;text-align:left}
+.lobby th,.lobby td{padding:.4rem;border-bottom:1px solid #494334;overflow-wrap:anywhere}
+.lobby th:last-child,.lobby td:last-child{text-align:right;width:8rem}
+.lobby input{min-height:0;accent-color:var(--gold);width:20px;height:20px}
+#onlineMatch{width:100%;min-height:0;border-top:1px solid #9f824e;margin-top:5px;padding-top:12px}
+#onlineScore{margin:4px 0;padding:0;list-style:none;display:flex;justify-content:center;gap:12px;flex-wrap:wrap;color:var(--gold)}
+#onlineHands{display:flex;justify-content:center;gap:8px}
+#onlineHands button{font-size:48px;background:none;border:0}
+#onlineClock{font-size:1.5rem;color:var(--gold)}
+#modes[hidden]~#playerChat{display:none}
+#playerChat{flex:none;min-height:0;gap:5px;align-items:stretch;padding:9px 0 0;text-align:left}
+#chatLines{height:2.7em;line-height:1.35em;margin:0;padding:0;list-style:none;font-size:.9rem}
+#chatLines li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chatLines strong{color:var(--gold)}
+#chatForm{display:flex;gap:7px}
+#chatForm input{flex:1;min-width:0;font-size:16px}
+#chatForm button{flex:none}
+.online-player-hand{display:inline-block;min-width:1.5em;text-align:center}
+#onlineStatus:empty{display:none}
+.lobby td:last-child{white-space:nowrap}
+.lobby input{vertical-align:middle}
+.lobby small{margin-left:5px}
+#game #board,#game #dice{min-height:0;padding:14px 0}
+#onlineSelf{font-size:clamp(25px,8vw,36px);color:var(--gold);margin:8px 0}

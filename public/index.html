@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101318">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon.png">
+<link rel="icon" href="./icon.png">
+<link rel="stylesheet" href="./style.css">
+<script defer src="./game.js"></script>
+<script defer src="./online.js"></script>
+<script defer src="./chat.js"></script>
+<title>SYNA</title>
+</head>
+<body>
+<button id="intro" aria-label="SYNA. Разработчик Мергенбек Дидар. Коснитесь, чтобы продолжить">
+  <small>Разработчик<br>Мергенбек Дидар</small>
+  <span class="mark">
+    <span class="intro-hands">✊ ✌️ ✋</span>
+    <span class="intro-dice">⚄ ⚂</span>
+    <strong>Таласпа. Ойна!</strong>
+    <b>SYNA</b>
+    <strong>Не спорь. Сыграй!</strong>
+  </span>
+</button>
+<main id="game" hidden>
+  <form id="setup" hidden>
+    <label for="name">Как вас зовут?</label>
+    <input id="name" required maxlength="40" autocomplete="given-name">
+    <button class="action">Продолжить</button>
+  </form>
+  <header id="modes" hidden>
+    <button id="diceMode" aria-label="Кости"><span class="die badge-die" data-value="5"></span></button>
+    <button id="megaMode" aria-label="Игра с Мегой"><img src="./mega.png" alt=""></button>
+  </header>
+  <section id="online" hidden aria-label="Онлайн-турнир">
+    
+    <p id="onlineStatus" role="status"></p>
+    <table class="lobby" aria-label="Участники"><tbody id="onlinePlayers"></tbody></table>
+    <button id="onlineRetry" class="action" hidden>Подключиться</button>
+    <button id="onlineRestart" class="action" hidden>Новый турнир</button>
+  </section>
+  <section id="onlineMatch" hidden aria-label="Текущий матч">
+      <p id="onlineRound"></p>
+      <ul id="onlineScore"></ul>
+      <p id="onlineClock"></p>
+      <h1 id="onlineSelf"></h1>
+      <div id="onlineHands" hidden>
+        <button data-hand="0" aria-label="Камень">✊</button>
+        <button data-hand="1" aria-label="Ножницы">✌️</button>
+        <button data-hand="2" aria-label="Бумага">✋</button>
+      </div>
+      <p id="onlineResult" role="status"></p>
+  </section>
+  <section id="board" aria-label="Су-ли-фа" hidden>
+    <div id="opponent" hidden><strong>Мега</strong><div id="opponentHand"></div></div>
+    <div id="scoreboard" hidden><span id="round"></span><span id="score">Мега <span id="megaScore"></span> : <span id="playerScore"></span> <span id="scoreName"></span></span></div>
+    <p id="timer" hidden></p>
+    <h1 id="player"></h1>
+    <div id="hands">
+      <button data-hand="0" aria-label="Камень">✊</button>
+      <button data-hand="1" aria-label="Ножницы">✌️</button>
+      <button data-hand="2" aria-label="Бумага">✋</button>
+    </div>
+    <div id="selected" hidden></div>
+    <p id="result" role="status" hidden></p>
+    <button id="shareHand" class="action" hidden>Отправить в WhatsApp</button>
+    <p id="handShareStatus" class="share-status" role="status"></p>
+  </section>
+  <section id="dice" aria-label="Бросок костей" hidden>
+    <div class="dice-pair"><div id="die1"></div><div id="die2"></div></div>
+    <p id="total"></p>
+    <button id="shareDice" class="action">Отправить в WhatsApp</button>
+    <p id="diceShareStatus" class="share-status" role="status"></p>
+    <button id="reroll" class="action"></button>
+  </section>
+  <section id="playerChat" aria-label="Чат игроков">
+    <ul id="chatLines" aria-live="polite" aria-label="Последние сообщения"></ul>
+    <form id="chatForm">
+      <input id="chatText" name="message" placeholder="Сообщение" aria-label="Сообщение в чат" maxlength="120" required autocomplete="off">
+      <button id="chatSend" class="action">Отправить</button>
+    </form>
+    <p id="chatError" class="share-status" role="status"></p>
+  </section>
+</main>
+</body>
+</html>
